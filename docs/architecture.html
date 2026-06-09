@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BARF Store — Architecture Diagram</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg:        #0d0f14;
+    --surface:   #141720;
+    --border:    #252b38;
+    --accent:    #00e5a0;
+    --accent2:   #7c6ff7;
+    --accent3:   #f5a623;
+    --accent4:   #e84a6f;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --kafka:     #f5a623;
+    --gw:        #7c6ff7;
+    --svc:       #00e5a0;
+    --infra:     #3b9eff;
+    --ext:       #e84a6f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px 48px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .header h1 span { color: var(--accent); }
+  .header p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    justify-content: center;
+    margin-bottom: 36px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Diagram wrapper ── */
+  .diagram {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Layer row ── */
+  .layer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .layer-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-left: 4px;
+  }
+  .layer-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  /* ── Node card ── */
+  .node {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    flex: 1;
+    min-width: 140px;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .node:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .node-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .node-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .node-detail {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .node-detail span {
+    display: block;
+  }
+
+  /* colour variants */
+  .node.gw    { border-color: var(--gw);    }
+  .node.gw    .node-tag { background: rgba(124,111,247,0.15); color: var(--gw); }
+  .node.svc   { border-color: var(--svc);   }
+  .node.svc   .node-tag { background: rgba(0,229,160,0.12);  color: var(--svc); }
+  .node.kafka { border-color: var(--kafka); }
+  .node.kafka .node-tag { background: rgba(245,166,35,0.15); color: var(--kafka); }
+  .node.infra { border-color: var(--infra); }
+  .node.infra .node-tag { background: rgba(59,158,255,0.14); color: var(--infra); }
+  .node.ext   { border-color: var(--ext);   }
+  .node.ext   .node-tag { background: rgba(232,74,111,0.14); color: var(--ext); }
+  .node.fe    { border-color: #a78bfa;      }
+  .node.fe    .node-tag { background: rgba(167,139,250,0.14); color: #a78bfa; }
+
+  /* ── Arrow connectors ── */
+  .arrows {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 4px 0;
+  }
+  .arrow-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .arrow-line {
+    width: 2px;
+    height: 28px;
+    position: relative;
+  }
+  .arrow-line::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 100%;
+    background: var(--border);
+  }
+  .arrow-line::after {
+    content: '▼';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: var(--border);
+  }
+  .arrow-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* ── Wide connector bar ── */
+  .connector-bar {
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    height: 2px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 4px auto;
+    position: relative;
+  }
+  .connector-bar::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg);
+    padding: 0 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* ── Kafka bus ── */
+  .kafka-bus {
+    background: var(--surface);
+    border: 1.5px solid var(--kafka);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 0 32px rgba(245,166,35,0.08);
+  }
+  .kafka-bus-icon {
+    font-size: 1.4rem;
+  }
+  .kafka-bus-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--kafka);
+  }
+  .kafka-bus-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .kafka-topics {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .topic-pill {
+    background: rgba(245,166,35,0.1);
+    border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--kafka);
+  }
+
+  /* ── K8s envelope ── */
+  .k8s-envelope {
+    border: 1.5px dashed var(--infra);
+    border-radius: 14px;
+    padding: 16px;
+    position: relative;
+  }
+  .k8s-envelope-label {
+    position: absolute;
+    top: -10px;
+    left: 18px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--infra);
+  }
+
+  /* ── AWS zone ── */
+  .aws-zone {
+    border: 1.5px dashed rgba(59,158,255,0.35);
+    border-radius: 14px;
+    padding: 16px;
+    position: relative;
+    margin-top: 8px;
+  }
+  .aws-zone-label {
+    position: absolute;
+    top: -10px;
+    right: 18px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--infra);
+  }
+
+  /* ── flow labels ── */
+  .flow-labels {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 auto;
+    max-width: 1100px;
+  }
+  .flow-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+  }
+  .flow-arrow { font-size: 0.7rem; }
+  .flow-item.rest  .flow-arrow { color: var(--svc); }
+  .flow-item.async .flow-arrow { color: var(--kafka); }
+  .flow-item.grpc  .flow-arrow { color: var(--gw); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐾 BARF Store — <span>System Architecture</span></h1>
+  <p>POC · Microservices · Spring Boot · React · Kafka · K3s on EC2 · AWS</p>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--gw)"></div>API Gateway</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--svc)"></div>Microservice</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--kafka)"></div>Kafka / Async</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--infra)"></div>Infrastructure / K8s</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ext)"></div>External / 3rd party</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Frontend</div>
+</div>
+
+<div class="diagram">
+
+  <!-- ── LAYER 0: Client ── -->
+  <div class="layer">
+    <div class="layer-label">0 · Client</div>
+    <div class="layer-row">
+      <div class="node fe" style="flex:0 0 auto; min-width:220px;">
+        <span class="node-tag">Frontend</span>
+        <div class="node-name">React App</div>
+        <div class="node-detail">
+          <span>React 18 + Vite + TypeScript</span>
+          <span>TailwindCSS · TanStack Query</span>
+          <span>React Router v6</span>
+          <span>Served via nginx container</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector-bar" data-label="HTTPS / REST"></div>
+
+  <!-- ── LAYER 1: API Gateway ── -->
+  <div class="layer">
+    <div class="layer-label">1 · API Gateway</div>
+    <div class="layer-row">
+      <div class="node gw">
+        <span class="node-tag">Gateway</span>
+        <div class="node-name">api-gateway</div>
+        <div class="node-detail">
+          <span>Spring Cloud Gateway</span>
+          <span>JWT validation · Rate limiting</span>
+          <span>Route → /products, /orders</span>
+          <span>Route → /customers, /auth</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector-bar" data-label="Internal REST (HTTP)"></div>
+
+  <!-- ── LAYER 2: Microservices ── -->
+  <div class="layer">
+    <div class="layer-label">2 · Microservices</div>
+    <div class="layer-row">
+
+      <div class="node svc">
+        <span class="node-tag">Service</span>
+        <div class="node-name">product-service</div>
+        <div class="node-detail">
+          <span>Products · Categories</span>
+          <span>Animal types · Inventory</span>
+          <span>Worms · Tenebrios · BARF</span>
+          <span>DB: PostgreSQL (products_db)</span>
+          <span>Migrations: Flyway</span>
+        </div>
+      </div>
+
+      <div class="node svc">
+        <span class="node-tag">Service</span>
+        <div class="node-name">order-service</div>
+        <div class="node-detail">
+          <span>Cart · Checkout · Orders</span>
+          <span>Payment integration</span>
+          <span>Publishes → order.placed</span>
+          <span>Publishes → inventory.update</span>
+          <span>DB: PostgreSQL (orders_db)</span>
+        </div>
+      </div>
+
+      <div class="node svc">
+        <span class="node-tag">Service</span>
+        <div class="node-name">customer-service</div>
+        <div class="node-detail">
+          <span>Auth · JWT issuing</span>
+          <span>User profiles · Addresses</span>
+          <span>Purchase history</span>
+          <span>DB: PostgreSQL (customers_db)</span>
+          <span>Spring Security</span>
+        </div>
+      </div>
+
+      <div class="node svc">
+        <span class="node-tag">Service</span>
+        <div class="node-name">notification-service</div>
+        <div class="node-detail">
+          <span>Consumes → order.placed</span>
+          <span>Email notifications</span>
+          <span>Order status updates</span>
+          <span>SMTP / SendGrid</span>
+          <span>No own DB (stateless)</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── KAFKA BUS ── -->
+  <div class="layer">
+    <div class="layer-label">3 · Async Event Bus</div>
+    <div class="kafka-bus">
+      <div class="kafka-bus-icon">⚡</div>
+      <div>
+        <div class="kafka-bus-title">Apache Kafka</div>
+        <div class="kafka-bus-sub">Async event-driven communication between services</div>
+      </div>
+      <div class="kafka-topics">
+        <span class="topic-pill">order.placed</span>
+        <span class="topic-pill">order.updated</span>
+        <span class="topic-pill">inventory.update</span>
+        <span class="topic-pill">notification.send</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LAYER 4: Data / Infra ── -->
+  <div class="layer">
+    <div class="layer-label">4 · Data &amp; Storage</div>
+    <div class="layer-row">
+
+      <div class="node infra">
+        <span class="node-tag">Database</span>
+        <div class="node-name">PostgreSQL</div>
+        <div class="node-detail">
+          <span>One schema per service</span>
+          <span>products_db</span>
+          <span>orders_db</span>
+          <span>customers_db</span>
+          <span>Flyway migrations</span>
+        </div>
+      </div>
+
+      <div class="node infra">
+        <span class="node-tag">Storage</span>
+        <div class="node-name">AWS S3</div>
+        <div class="node-detail">
+          <span>Product images</span>
+          <span>Media assets</span>
+          <span>CloudFront CDN</span>
+          <span>in front of S3</span>
+        </div>
+      </div>
+
+      <div class="node infra">
+        <span class="node-tag">Registry</span>
+        <div class="node-name">AWS ECR</div>
+        <div class="node-detail">
+          <span>Docker image registry</span>
+          <span>One repo per service</span>
+          <span>Tagged by git SHA</span>
+          <span>Free tier for POC</span>
+        </div>
+      </div>
+
+      <div class="node ext">
+        <span class="node-tag">Payments</span>
+        <div class="node-name">Stripe</div>
+        <div class="node-detail">
+          <span>Checkout sessions</span>
+          <span>Webhooks → order-service</span>
+          <span>Stripe SDK (Java)</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── LAYER 5: Deployment ── -->
+  <div class="layer">
+    <div class="layer-label">5 · Deployment (POC)</div>
+    <div class="k8s-envelope">
+      <div class="k8s-envelope-label">☸ K3s on EC2 — Kubernetes Cluster</div>
+      <div class="layer-row" style="margin-top:8px;">
+        <div class="node infra">
+          <span class="node-tag">Compute</span>
+          <div class="node-name">EC2 Instance</div>
+          <div class="node-detail">
+            <span>t3.medium (POC)</span>
+            <span>K3s lightweight K8s</span>
+            <span>1 node cluster</span>
+            <span>→ EKS when scaling</span>
+          </div>
+        </div>
+        <div class="node infra">
+          <span class="node-tag">Helm</span>
+          <div class="node-name">Helm Charts</div>
+          <div class="node-detail">
+            <span>One chart per service</span>
+            <span>values-dev.yaml</span>
+            <span>values-prod.yaml</span>
+            <span>Templated manifests</span>
+          </div>
+        </div>
+        <div class="node infra">
+          <span class="node-tag">CI/CD</span>
+          <div class="node-name">GitHub Actions</div>
+          <div class="node-detail">
+            <span>Build → Test</span>
+            <span>Docker build + push ECR</span>
+            <span>helm upgrade --install</span>
+            <span>Per-service pipelines</span>
+          </div>
+        </div>
+        <div class="node infra">
+          <span class="node-tag">Ingress</span>
+          <div class="node-name">K8s Ingress</div>
+          <div class="node-detail">
+            <span>Traefik (K3s default)</span>
+            <span>Routes to api-gateway</span>
+            <span>Routes to frontend</span>
+            <span>TLS termination</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Communication flows ── -->
+  <div class="layer">
+    <div class="layer-label">Communication flows</div>
+    <div class="flow-labels">
+      <div class="flow-item rest"><span class="flow-arrow">→</span> REST (sync): Frontend → Gateway → Services</div>
+      <div class="flow-item async"><span class="flow-arrow">⚡</span> Kafka (async): order-service → notification-service</div>
+      <div class="flow-item async"><span class="flow-arrow">⚡</span> Kafka (async): order-service → product-service (inventory)</div>
+      <div class="flow-item rest"><span class="flow-arrow">→</span> Webhook (sync): Stripe → order-service</div>
+      <div class="flow-item rest"><span class="flow-arrow">→</span> JWT auth: All services validate token via customer-service</div>
+    </div>
+  </div>
+
+</div><!-- end .diagram -->
+
+</body>
+</html>

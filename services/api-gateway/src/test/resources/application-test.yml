@@ -1,0 +1,20 @@
+PRODUCT_SERVICE_URL: http://localhost:8081
+ORDER_SERVICE_URL: http://localhost:8082
+CUSTOMER_SERVICE_URL: http://localhost:8080
+NOTIFICATION_SERVICE_URL: http://localhost:8083
+PET_SERVICE_URL: http://localhost:8084
+STORE_ORIGIN: http://localhost:5173
+ADMIN_ORIGIN: http://localhost:5174
+
+spring:
+  cloud:
+    gateway:
+      routes: []   # override yml routes — only test programmatic ones
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+jwt:
+  secret: your-very-long-secret-key-here-min-32-chars
+  expiration-ms: 86400000

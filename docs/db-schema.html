@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BARF Store — DB Schemas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+  :root {
+    --bg:      #0d0f14;
+    --surface: #141720;
+    --border:  #252b38;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --dim:     #2a3045;
+    --prod:    #00e5a0;
+    --ord:     #f5a623;
+    --cust:    #e84a6f;
+    --pk:      #fbbf24;
+    --fk:      #818cf8;
+    --type:    #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    padding: 32px 24px 56px;
+    font-size: 0.72rem;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    font-family: 'Syne', sans-serif;
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 800; }
+  .header h1 span { color: var(--prod); }
+  .header p { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
+    margin-bottom: 32px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: var(--muted); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+  /* schema sections */
+  .schema-section { margin-bottom: 40px; }
+  .schema-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem; font-weight: 800;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .schema-label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .tables-row {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;
+  }
+
+  /* table card */
+  .tbl {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    min-width: 260px;
+    flex: 1;
+  }
+  .tbl-head {
+    padding: 10px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tbl-head .icon { font-size: 0.9rem; }
+  .tbl-schema-tag {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .tbl-body { padding: 0; }
+  .col-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 14px;
+    border-bottom: 1px solid var(--dim);
+    transition: background 0.1s;
+  }
+  .col-row:last-child { border-bottom: none; }
+  .col-row:hover { background: rgba(255,255,255,0.03); }
+
+  .col-icon { width: 14px; text-align: center; font-size: 0.7rem; flex-shrink: 0; }
+  .col-name { flex: 1; color: var(--text); }
+  .col-name.pk-col { color: var(--pk); font-weight: 600; }
+  .col-name.fk-col { color: var(--fk); }
+  .col-type { color: var(--type); font-size: 0.65rem; }
+  .col-note { color: var(--muted); font-size: 0.6rem; margin-left: 4px; }
+
+  /* colour per schema */
+  .prod-schema .tbl { border-color: rgba(0,229,160,0.3); }
+  .prod-schema .tbl-head { background: rgba(0,229,160,0.07); }
+  .prod-schema .tbl-schema-tag { background: rgba(0,229,160,0.12); color: var(--prod); }
+  .prod-schema .schema-label { color: var(--prod); }
+
+  .ord-schema .tbl { border-color: rgba(245,166,35,0.3); }
+  .ord-schema .tbl-head { background: rgba(245,166,35,0.07); }
+  .ord-schema .tbl-schema-tag { background: rgba(245,166,35,0.12); color: var(--ord); }
+  .ord-schema .schema-label { color: var(--ord); }
+
+  .cust-schema .tbl { border-color: rgba(232,74,111,0.3); }
+  .cust-schema .tbl-head { background: rgba(232,74,111,0.07); }
+  .cust-schema .tbl-schema-tag { background: rgba(232,74,111,0.12); color: var(--cust); }
+  .cust-schema .schema-label { color: var(--cust); }
+
+  .rel-note {
+    font-size: 0.62rem; color: var(--muted);
+    background: var(--dim); border-radius: 6px;
+    padding: 8px 12px; margin-top: 10px;
+    line-height: 1.7;
+  }
+  .rel-note span { color: var(--fk); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐾 BARF Store — <span>DB Schemas</span></h1>
+  <p>Layer 3 · PostgreSQL · One schema per service · Flyway migrations</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--pk)"></div>Primary Key</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--fk)"></div>Foreign Key</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--type)"></div>Data Type</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--prod)"></div>products_db</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ord)"></div>orders_db</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--cust)"></div>customers_db</div>
+</div>
+
+<!-- ═══════════════════════════ PRODUCTS DB ═══════════════════════════ -->
+<div class="schema-section prod-schema">
+  <div class="schema-label">products_db — product-service</div>
+  <div class="tables-row">
+
+    <!-- animal_types -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">🐾</span> animal_types <span class="tbl-schema-tag">products_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">name</span><span class="col-type">VARCHAR(50)</span><span class="col-note">dog, cat, fish…</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">slug</span><span class="col-type">VARCHAR(50)</span><span class="col-note">UNIQUE</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">active</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- categories -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">📂</span> categories <span class="tbl-schema-tag">products_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">name</span><span class="col-type">VARCHAR(100)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">slug</span><span class="col-type">VARCHAR(100)</span><span class="col-note">UNIQUE</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">animal_type_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">active</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- products -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">🥩</span> products <span class="tbl-schema-tag">products_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">name</span><span class="col-type">VARCHAR(200)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">slug</span><span class="col-type">VARCHAR(200)</span><span class="col-note">UNIQUE</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">category_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">price</span><span class="col-type">NUMERIC(10,2)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">weight_grams</span><span class="col-type">INTEGER</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">image_url</span><span class="col-type">VARCHAR(500)</span><span class="col-note">S3 key</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">active</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">updated_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- inventory -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">📦</span> inventory <span class="tbl-schema-tag">products_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">product_id</span><span class="col-type">BIGINT FK</span><span class="col-note">UNIQUE</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">quantity</span><span class="col-type">INTEGER</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">reserved</span><span class="col-type">INTEGER</span><span class="col-note">in-cart stock</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">low_stock_threshold</span><span class="col-type">INTEGER</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">updated_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="rel-note">
+    Relationships: <span>categories.animal_type_id → animal_types.id</span> · <span>products.category_id → categories.id</span> · <span>inventory.product_id → products.id</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ ORDERS DB ═══════════════════════════ -->
+<div class="schema-section ord-schema">
+  <div class="schema-label">orders_db — order-service</div>
+  <div class="tables-row">
+
+    <!-- carts -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">🛒</span> carts <span class="tbl-schema-tag">orders_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">customer_id</span><span class="col-type">BIGINT</span><span class="col-note">from customers_db</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">status</span><span class="col-type">VARCHAR(20)</span><span class="col-note">ACTIVE, CHECKED_OUT</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">updated_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- cart_items -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">🧾</span> cart_items <span class="tbl-schema-tag">orders_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">cart_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">product_id</span><span class="col-type">BIGINT</span><span class="col-note">from products_db</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">product_name</span><span class="col-type">VARCHAR(200)</span><span class="col-note">snapshot</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">unit_price</span><span class="col-type">NUMERIC(10,2)</span><span class="col-note">snapshot</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">quantity</span><span class="col-type">INTEGER</span></div>
+      </div>
+    </div>
+
+    <!-- orders -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">📋</span> orders <span class="tbl-schema-tag">orders_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">order_number</span><span class="col-type">VARCHAR(50)</span><span class="col-note">UNIQUE, human-readable</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">customer_id</span><span class="col-type">BIGINT</span><span class="col-note">from customers_db</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">status</span><span class="col-type">VARCHAR(30)</span><span class="col-note">PENDING, PAID, SHIPPED…</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">total_amount</span><span class="col-type">NUMERIC(10,2)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">shipping_address</span><span class="col-type">JSONB</span><span class="col-note">snapshot at order time</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">notes</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">updated_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- order_items -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">🧾</span> order_items <span class="tbl-schema-tag">orders_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">order_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">product_id</span><span class="col-type">BIGINT</span><span class="col-note">from products_db</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">product_name</span><span class="col-type">VARCHAR(200)</span><span class="col-note">snapshot</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">unit_price</span><span class="col-type">NUMERIC(10,2)</span><span class="col-note">snapshot</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">quantity</span><span class="col-type">INTEGER</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">subtotal</span><span class="col-type">NUMERIC(10,2)</span></div>
+      </div>
+    </div>
+
+    <!-- payments -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">💳</span> payments <span class="tbl-schema-tag">orders_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">order_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">processor</span><span class="col-type">VARCHAR(30)</span><span class="col-note">STRIPE, PAYPAL, VISANET</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">external_ref</span><span class="col-type">VARCHAR(200)</span><span class="col-note">processor's transaction ID</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">status</span><span class="col-type">VARCHAR(20)</span><span class="col-note">PENDING, SUCCESS, FAILED</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">amount</span><span class="col-type">NUMERIC(10,2)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">currency</span><span class="col-type">CHAR(3)</span><span class="col-note">ISO 4217</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">paid_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="rel-note">
+    Relationships: <span>cart_items.cart_id → carts.id</span> · <span>order_items.order_id → orders.id</span> · <span>payments.order_id → orders.id</span><br/>
+    Note: <span>customer_id</span> and <span>product_id</span> are stored as plain BIGINT (no FK constraint across DBs). Data integrity enforced at service layer.
+    Product name &amp; price are <span>snapshotted</span> at order/cart time — price changes don't affect historical orders.
+  </div>
+</div>
+
+<!-- ═══════════════════════════ CUSTOMERS DB ═══════════════════════════ -->
+<div class="schema-section cust-schema">
+  <div class="schema-label">customers_db — customer-service</div>
+  <div class="tables-row">
+
+    <!-- customers -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">👤</span> customers <span class="tbl-schema-tag">customers_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">email</span><span class="col-type">VARCHAR(200)</span><span class="col-note">UNIQUE</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">password_hash</span><span class="col-type">VARCHAR(255)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">first_name</span><span class="col-type">VARCHAR(100)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">last_name</span><span class="col-type">VARCHAR(100)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">phone</span><span class="col-type">VARCHAR(30)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">active</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">updated_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- addresses -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">📍</span> addresses <span class="tbl-schema-tag">customers_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">customer_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">label</span><span class="col-type">VARCHAR(50)</span><span class="col-note">Home, Work…</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">street</span><span class="col-type">VARCHAR(255)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">city</span><span class="col-type">VARCHAR(100)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">state</span><span class="col-type">VARCHAR(100)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">zip_code</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">country</span><span class="col-type">CHAR(2)</span><span class="col-note">ISO 3166</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">is_default</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+    <!-- refresh_tokens -->
+    <div class="tbl">
+      <div class="tbl-head"><span class="icon">🔐</span> refresh_tokens <span class="tbl-schema-tag">customers_db</span></div>
+      <div class="tbl-body">
+        <div class="col-row"><span class="col-icon">🔑</span><span class="col-name pk-col">id</span><span class="col-type">BIGSERIAL PK</span></div>
+        <div class="col-row"><span class="col-icon">🔗</span><span class="col-name fk-col">customer_id</span><span class="col-type">BIGINT FK</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">token</span><span class="col-type">VARCHAR(500)</span><span class="col-note">UNIQUE</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">expires_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">revoked</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-icon"> </span><span class="col-name">created_at</span><span class="col-type">TIMESTAMPTZ</span></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="rel-note">
+    Relationships: <span>addresses.customer_id → customers.id</span> · <span>refresh_tokens.customer_id → customers.id</span>
+  </div>
+</div>
+
+</body>
+</html>

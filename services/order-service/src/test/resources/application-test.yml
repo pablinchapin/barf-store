@@ -1,0 +1,12 @@
+jwt:
+  secret: your-very-long-secret-key-here-min-32-chars
+  expiration-ms: 86400000
+
+# Disable Redis for unit tests — use a mock or embedded
+spring:
+  cache:
+    type: none
+  data:
+    redis:
+      host: localhost
+      port: 6379

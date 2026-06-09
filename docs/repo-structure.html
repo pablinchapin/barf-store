@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BARF Store — Repo Structure</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg:      #0d0f14;
+    --surface: #141720;
+    --border:  #252b38;
+    --accent:  #00e5a0;
+    --accent2: #7c6ff7;
+    --accent3: #f5a623;
+    --accent4: #e84a6f;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --dim:     #3a4155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    padding: 36px 28px 56px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    font-family: 'Syne', sans-serif;
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 800; }
+  .header h1 span { color: var(--accent); }
+  .header p { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* tree */
+  .tree { line-height: 1.7; font-size: 0.72rem; }
+  .tree .root  { color: var(--accent); font-weight: 700; }
+  .tree .dir   { color: #7c6ff7; }
+  .tree .file  { color: var(--text); }
+  .tree .note  { color: var(--muted); font-size: 0.65rem; }
+  .tree .pipe  { color: var(--dim); }
+
+  .row { display: flex; align-items: baseline; gap: 0; white-space: pre; }
+
+  /* colour per service */
+  .c-gw    { color: #7c6ff7; }
+  .c-prod  { color: #00e5a0; }
+  .c-ord   { color: #f5a623; }
+  .c-cust  { color: #e84a6f; }
+  .c-notif { color: #3b9eff; }
+  .c-fe    { color: #a78bfa; }
+  .c-infra { color: #38bdf8; }
+  .c-docs  { color: #fb923c; }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.58rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+    font-weight: 600;
+  }
+  .badge-new  { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.25); }
+  .badge-key  { background: rgba(245,166,35,0.12); color: var(--accent3); border: 1px solid rgba(245,166,35,0.25); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐾 BARF Store — <span>Monorepo Structure</span></h1>
+  <p>Layer 2 · Scaffold · All services + docs + infra</p>
+</div>
+
+<div class="grid">
+
+  <!-- ROOT -->
+  <div class="card" style="border-color:#00e5a0; grid-column: 1 / -1;">
+    <div class="card-title"><div class="card-title-dot" style="background:#00e5a0"></div>Root</div>
+    <div class="tree">
+      <div class="row"><span class="root">barf-store/</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">services/</span><span class="note">       ← all backend microservices</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">frontend/</span><span class="note">       ← React app</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">infra/</span><span class="note">          ← Helm charts + K8s manifests</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">docs/</span><span class="note">           ← all project documentation</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">.github/</span><span class="note">        ← GitHub Actions workflows</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">.gitignore</span></div>
+      <div class="row"><span class="pipe">└── </span><span class="file">README.md</span></div>
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:#7c6ff7"></div>services/</div>
+    <div class="tree">
+      <div class="row"><span class="pipe">services/</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="c-gw">api-gateway/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">src/main/java/</span></div>
+      <div class="row"><span class="pipe">│   │   └── </span><span class="file">...GatewayApplication.java</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="file">src/main/resources/application.yml</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="file">Dockerfile</span></div>
+      <div class="row"><span class="pipe">│   └── </span><span class="file">pom.xml</span></div>
+      <div class="row"><span class="pipe">│</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="c-prod">product-service/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">src/main/java/</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="dir">controller/</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="dir">service/</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="dir">repository/</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="dir">model/</span></div>
+      <div class="row"><span class="pipe">│   │   └── </span><span class="dir">dto/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">src/main/resources/</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="file">application.yml</span></div>
+      <div class="row"><span class="pipe">│   │   └── </span><span class="dir">db/migration/</span><span class="note">  ← Flyway</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="file">Dockerfile</span></div>
+      <div class="row"><span class="pipe">│   └── </span><span class="file">pom.xml</span></div>
+      <div class="row"><span class="pipe">│</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="c-ord">order-service/</span><span class="note">     ← same structure</span></div>
+      <div class="row"><span class="pipe">│   └── </span><span class="dir">src/main/java/</span></div>
+      <div class="row"><span class="pipe">│       ├── </span><span class="dir">payment/</span><span class="note">   ← Strategy Pattern</span><span class="badge badge-key">KEY</span></div>
+      <div class="row"><span class="pipe">│       │   ├── </span><span class="file">PaymentProcessor.java</span><span class="note"> ← interface</span></div>
+      <div class="row"><span class="pipe">│       │   ├── </span><span class="file">StripeProcessor.java</span></div>
+      <div class="row"><span class="pipe">│       │   ├── </span><span class="file">PayPalProcessor.java</span></div>
+      <div class="row"><span class="pipe">│       │   └── </span><span class="file">VisaNetProcessor.java</span></div>
+      <div class="row"><span class="pipe">│       └── </span><span class="dir">... (controller, service, repo, model, dto)</span></div>
+      <div class="row"><span class="pipe">│</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="c-cust">customer-service/</span><span class="note">  ← same structure</span></div>
+      <div class="row"><span class="pipe">└── </span><span class="c-notif">notification-service/</span><span class="note"> ← same structure</span></div>
+    </div>
+  </div>
+
+  <!-- FRONTEND -->
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:#a78bfa"></div>frontend/</div>
+    <div class="tree">
+      <div class="row"><span class="c-fe">frontend/</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">src/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">components/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">pages/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">hooks/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">services/</span><span class="note">   ← API client calls</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">store/</span><span class="note">      ← TanStack Query</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">types/</span></div>
+      <div class="row"><span class="pipe">│   └── </span><span class="file">main.tsx</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">index.html</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">vite.config.ts</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">tailwind.config.ts</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">tsconfig.json</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">nginx.conf</span><span class="note">     ← serve built app</span></div>
+      <div class="row"><span class="pipe">└── </span><span class="file">Dockerfile</span></div>
+    </div>
+  </div>
+
+  <!-- INFRA -->
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:#38bdf8"></div>infra/</div>
+    <div class="tree">
+      <div class="row"><span class="c-infra">infra/</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="dir">helm/</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="dir">api-gateway/</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="file">Chart.yaml</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="file">values.yaml</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="file">values-dev.yaml</span></div>
+      <div class="row"><span class="pipe">│   │   ├── </span><span class="file">values-prod.yaml</span></div>
+      <div class="row"><span class="pipe">│   │   └── </span><span class="dir">templates/</span></div>
+      <div class="row"><span class="pipe">│   │       ├── </span><span class="file">deployment.yaml</span></div>
+      <div class="row"><span class="pipe">│   │       ├── </span><span class="file">service.yaml</span></div>
+      <div class="row"><span class="pipe">│   │       └── </span><span class="file">ingress.yaml</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="c-prod">product-service/</span><span class="note">  ← same</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="c-ord">order-service/</span><span class="note">    ← same</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="c-cust">customer-service/</span><span class="note"> ← same</span></div>
+      <div class="row"><span class="pipe">│   ├── </span><span class="c-notif">notification-service/</span><span class="note"> ← same</span></div>
+      <div class="row"><span class="pipe">│   └── </span><span class="c-fe">frontend/</span><span class="note">         ← same</span></div>
+      <div class="row"><span class="pipe">└── </span><span class="dir">k8s/</span><span class="note">              ← shared resources</span></div>
+      <div class="row"><span class="pipe">    ├── </span><span class="file">namespace.yaml</span></div>
+      <div class="row"><span class="pipe">    ├── </span><span class="file">kafka.yaml</span></div>
+      <div class="row"><span class="pipe">    └── </span><span class="file">postgres.yaml</span></div>
+    </div>
+  </div>
+
+  <!-- DOCS -->
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:#fb923c"></div>docs/</div>
+    <div class="tree">
+      <div class="row"><span class="c-docs">docs/</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">architecture.html</span><span class="note">    ← visual diagram ✅</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">architecture.md</span><span class="note">      ← written decisions ⏳</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">db-schema.md</span><span class="note">         ← all DB schemas ⏳</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">api-contracts.md</span><span class="note">     ← OpenAPI specs ⏳</span></div>
+      <div class="row"><span class="pipe">└── </span><span class="dir">adr/</span></div>
+      <div class="row"><span class="pipe">    ├── </span><span class="file">001-kafka-over-rabbitmq.md</span><span class="note"> ⏳</span></div>
+      <div class="row"><span class="pipe">    ├── </span><span class="file">002-payment-strategy-pattern.md</span><span class="note"> ⏳</span></div>
+      <div class="row"><span class="pipe">    ├── </span><span class="file">003-k3s-for-poc.md</span><span class="note"> ⏳</span></div>
+      <div class="row"><span class="pipe">    └── </span><span class="file">004-monorepo-structure.md</span><span class="note"> ⏳</span></div>
+    </div>
+  </div>
+
+  <!-- GITHUB ACTIONS -->
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:#f472b6"></div>.github/workflows/</div>
+    <div class="tree">
+      <div class="row"><span class="pipe">.github/workflows/</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">api-gateway.yml</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">product-service.yml</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">order-service.yml</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">customer-service.yml</span></div>
+      <div class="row"><span class="pipe">├── </span><span class="file">notification-service.yml</span></div>
+      <div class="row"><span class="pipe">└── </span><span class="file">frontend.yml</span></div>
+      <br/>
+      <div class="row"><span class="note">Each pipeline:</span></div>
+      <div class="row"><span class="note">  on: push to main (path filter)</span></div>
+      <div class="row"><span class="note">  1. mvn test (or npm test)</span></div>
+      <div class="row"><span class="note">  2. docker build + push ECR</span></div>
+      <div class="row"><span class="note">  3. helm upgrade --install</span></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,395 @@
+openapi: 3.0.3
+info:
+  title: BARF Store — Product Service API
+  description: Manages products, categories, animal types and inventory
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+    description: Local development
+  - url: http://api-gateway:8080/api/products
+    description: Via API Gateway
+
+tags:
+  - name: Animal Types
+  - name: Categories
+  - name: Products
+  - name: Inventory
+
+paths:
+
+  # ── Animal Types ──────────────────────────────────────────────────────
+
+  /animal-types:
+    get:
+      tags: [Animal Types]
+      summary: List all active animal types
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnimalTypeResponse'
+
+  # ── Categories ────────────────────────────────────────────────────────
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List categories (optionally filtered by animal type)
+      security: []
+      parameters:
+        - name: animalTypeSlug
+          in: query
+          schema:
+            type: string
+          example: dog
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+
+    post:
+      tags: [Categories]
+      summary: Create a category (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Products ──────────────────────────────────────────────────────────
+
+  /products:
+    get:
+      tags: [Products]
+      summary: List products with optional filters
+      security: []
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: animalTypeSlug
+          in: query
+          schema:
+            type: string
+        - name: active
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+
+    post:
+      tags: [Products]
+      summary: Create a product (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /products/{id}:
+    get:
+      tags: [Products]
+      summary: Get product by ID
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Products]
+      summary: Update a product (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Products]
+      summary: Deactivate a product (admin, soft delete)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '204':
+          description: No Content
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /products/slug/{slug}:
+    get:
+      tags: [Products]
+      summary: Get product by slug
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Inventory ─────────────────────────────────────────────────────────
+
+  /inventory/{productId}:
+    get:
+      tags: [Inventory]
+      summary: Get inventory for a product
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Inventory]
+      summary: Update stock quantity (admin or internal Kafka consumer)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryUpdateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+
+# ── Components ────────────────────────────────────────────────────────────
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+
+    AnimalTypeResponse:
+      type: object
+      properties:
+        id:    { type: integer, format: int64 }
+        name:  { type: string, example: Dog }
+        slug:  { type: string, example: dog }
+        active: { type: boolean }
+
+    CategoryRequest:
+      type: object
+      required: [name, animalTypeId]
+      properties:
+        name:         { type: string, example: Proteins }
+        animalTypeId: { type: integer, format: int64 }
+        description:  { type: string }
+
+    CategoryResponse:
+      type: object
+      properties:
+        id:          { type: integer, format: int64 }
+        name:        { type: string }
+        slug:        { type: string }
+        animalType:  { $ref: '#/components/schemas/AnimalTypeResponse' }
+        description: { type: string }
+        active:      { type: boolean }
+
+    ProductRequest:
+      type: object
+      required: [name, categoryId, price, weightGrams]
+      properties:
+        name:         { type: string, example: Chicken necks 500g }
+        description:  { type: string }
+        categoryId:   { type: integer, format: int64 }
+        price:        { type: number, format: double, example: 4.99 }
+        weightGrams:  { type: integer, example: 500 }
+        imageUrl:     { type: string }
+
+    ProductResponse:
+      type: object
+      properties:
+        id:          { type: integer, format: int64 }
+        name:        { type: string }
+        slug:        { type: string }
+        description: { type: string }
+        category:    { $ref: '#/components/schemas/CategoryResponse' }
+        price:       { type: number, format: double }
+        weightGrams: { type: integer }
+        imageUrl:    { type: string }
+        active:      { type: boolean }
+        createdAt:   { type: string, format: date-time }
+        updatedAt:   { type: string, format: date-time }
+
+    ProductPage:
+      type: object
+      properties:
+        content:       { type: array, items: { $ref: '#/components/schemas/ProductResponse' } }
+        page:          { type: integer }
+        size:          { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages:    { type: integer }
+
+    InventoryResponse:
+      type: object
+      properties:
+        productId:          { type: integer, format: int64 }
+        quantity:           { type: integer }
+        reserved:           { type: integer }
+        available:          { type: integer, description: quantity - reserved }
+        lowStockThreshold:  { type: integer }
+        updatedAt:          { type: string, format: date-time }
+
+    InventoryUpdateRequest:
+      type: object
+      required: [delta]
+      properties:
+        delta: { type: integer, description: positive to add stock, negative to subtract, example: -1 }
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:    { type: integer }
+        error:     { type: string }
+        message:   { type: string }
+        timestamp: { type: string, format: date-time }
+        path:      { type: string }
